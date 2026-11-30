@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir project
           ARCHIVE=$(find . -maxdepth 1 -type f -iname 'LibreStudioAI-projet-Android*.zip' | head -n 1)
-          echo "Archive trouvée : $ARCHIVE"
+          echo "Archive : $ARCHIVE"
           test -n "$ARCHIVE"
           unzip -o "$ARCHIVE" -d project
 
@@ -29,14 +29,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK components
+      - name: Configure Android SDK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          echo "SDK Manager: $SDKMANAGER"
+          "$SDKMANAGER" --version
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -51,3 +53,4 @@ jobs:
         with:
           name: LibreStudioAI-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
+          
