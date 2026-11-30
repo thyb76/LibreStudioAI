@@ -14,11 +14,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
+      -       - name: Extract project
         run: |
           mkdir project
-          unzip -o LibreStudioAI-projet-Android.zip -d project
-
+          ARCHIVE=$(find . -maxdepth 1 -type f -iname 'LibreStudioAI-projet-Android*.zip' | head -n 1)
+          echo "Archive trouvée : $ARCHIVE"
+          test -n "$ARCHIVE"
+          unzip -o "$ARCHIVE" -d project
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
