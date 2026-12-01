@@ -17,11 +17,31 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir project
-          ARCHIVE=$(find . -maxdepth 1 -type f -iname 'LibreStudioAI-projet-Android*.zip' | head -n 1)
-          echo "Archive : $ARCHIVE"
-          test -n "$ARCHIVE"
-          unzip -o "$ARCHIVE" -d project
+          mkdir -p project
+
+          ARCHIVE=$(find . -maxdepth 1 -type f \
+            -iname 'LibreStudioAI-Android-v*.zip' | head -n 1)
+
+          if [ -z "$ARCHIVE" ]; then
+            echo "ERREUR : Archive Android introuvable"
+            ls -lah
+            exit 1
+          fi
+
+          echo "Archive trouvée : $ARCHIVE"
+          unzip -q "$ARCHIVE" -d project
+
+          ROOT=$(find project -name settings.gradle.kts \
+            -printf '%h\n' | head -n 1)
+
+          if [ -z "$ROOT" ]; then
+            echo "ERREUR : Projet Gradle introuvable"
+            exit 1
+          fi
+
+          if [ "$ROOT" != "project" ]; then
+            cp -a "$ROOT"/. project/
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -29,16 +49,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Configure Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          echo "SDK Manager: $SDKMANAGER"
-          "$SDKMANAGER" --version
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -46,11 +58,12 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle -p project :app:assembleDebug
+        working-directory: project
+        run: gradle :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LibreStudioAI-APK
+          name: LibreStudioAI-debug
           path: project/app/build/outputs/apk/debug/app-debug.apk
           
